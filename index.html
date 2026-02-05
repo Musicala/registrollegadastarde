@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#ffffff" />
+
+  <title>Registro de Tardanzas · Musicala</title>
+  <meta name="description" content="App interna Musicala para registrar tardanzas docentes. Guarda fecha, hora, minutos y comentarios en localStorage." />
+
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;600;800&display=swap" rel="stylesheet" />
+</head>
+
+<body>
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="brand" role="banner">
+      <img src="logo.png" class="logo" alt="Musicala" />
+      <div class="brandText">
+        <h1>Registro de Tardanzas</h1>
+        <p class="subtle">Guardado local · sin backend · rápido para operación</p>
+      </div>
+    </div>
+
+    <div class="topActions">
+      <div class="tabs" role="tablist" aria-label="Navegación">
+        <button type="button" class="tabBtn is-active" data-tab="registro" onclick="showTab('registro')" role="tab" aria-selected="true">
+          Registrar
+        </button>
+        <button type="button" class="tabBtn" data-tab="historial" onclick="showTab('historial')" role="tab" aria-selected="false">
+          Historial
+        </button>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="ghost iconBtn" id="adminTeachersBtn" onclick="openTeachersAdmin()" title="Gestionar docentes" aria-label="Gestionar docentes">
+          ⚙️ Docentes
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="main" role="main">
+
+    <!-- TAB: REGISTRO -->
+    <section id="registroTab" class="tabPane">
+      <div class="paneHeader">
+        <div class="searchWrap">
+          <label class="srOnly" for="search">Buscar docente</label>
+          <input id="search" placeholder="Buscar docente…" autocomplete="off" />
+        </div>
+
+        <div class="hint">
+          <span class="dot"></span>
+          Toca <b>“Llegó tarde”</b> para registrar el momento exacto.
+        </div>
+      </div>
+
+      <div id="teachers" class="grid" aria-live="polite"></div>
+    </section>
+
+    <!-- TAB: HISTORIAL -->
+    <section id="historialTab" class="tabPane hidden">
+
+      <div class="histHeader">
+        <div>
+          <h2>Historial</h2>
+          <p class="subtle">Filtra por docente y rango para verlo claro.</p>
+        </div>
+
+        <div class="histActions">
+          <button type="button" class="ghost" id="exportBtn" title="Exportar CSV (filtros actuales)">
+            Exportar CSV
+          </button>
+          <button type="button" class="ghost" id="clearFiltersBtn" title="Limpiar filtros">
+            Limpiar filtros
+          </button>
+        </div>
+      </div>
+
+      <!-- Toolbar filtros -->
+      <div class="history-toolbar" role="region" aria-label="Filtros de historial">
+
+        <div class="field">
+          <label for="teacherFilter">Docente</label>
+          <select id="teacherFilter">
+            <option value="__all__">Todos los docentes</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="rangeFilter">Rango</label>
+          <select id="rangeFilter">
+            <option value="all">Siempre</option>
+            <option value="today">Hoy</option>
+            <option value="7">Últimos 7 días</option>
+            <option value="30" selected>Últimos 30 días</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="queryFilter">Buscar</label>
+          <input id="queryFilter" placeholder="Buscar en comentarios…" autocomplete="off" />
+        </div>
+
+      </div>
+
+      <!-- Panel: “perfil del docente” -->
+      <section id="teacherPanel" class="teacherPanel hidden" aria-label="Detalle del docente">
+        <div class="teacherPanelTop">
+          <div class="teacherPanelTitle">
+            <h3 id="teacherPanelName">Docente</h3>
+            <p class="subtle" id="teacherPanelMeta">Resumen y últimos registros</p>
+          </div>
+
+          <div class="teacherPanelBtns">
+            <button type="button" class="ghost" id="exportTeacherBtn">Exportar este docente</button>
+            <button type="button" class="ghost" id="closeTeacherPanelBtn">Cerrar</button>
+          </div>
+        </div>
+
+        <div class="teacherKpis" id="teacherKpis">
+          <!-- El JS llena KPIs aquí -->
+        </div>
+      </section>
+
+      <!-- Resultados / cards -->
+      <div id="history" class="historyList" aria-live="polite"></div>
+
+    </section>
+
+  </main>
+
+  <!-- MODAL: REGISTRAR TARDANZA -->
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalName">
+    <div class="modal-box">
+
+      <div class="modalHead">
+        <h3 id="modalName">Docente</h3>
+        <button type="button" class="ghost iconBtn" onclick="closeModal()" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="modalBody">
+        <div class="field">
+          <label for="minutes">Minutos tarde</label>
+          <input id="minutes" type="number" inputmode="numeric" placeholder="Ej: 10" />
+          <small class="subtle">Opcional. Si no lo sabes, déjalo vacío.</small>
+        </div>
+
+        <div class="field">
+          <label for="comment">Comentario</label>
+          <textarea id="comment" rows="3" placeholder="Ej: tráfico, se quedó sin TransMi…"></textarea>
+          <small class="subtle">Opcional. Sé breve para que sea usable.</small>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" onclick="closeModal()" class="ghost">Cancelar</button>
+        <button type="button" onclick="saveLate()" class="primary">Guardar</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MODAL: GESTIONAR DOCENTES -->
+  <div id="teachersModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="teachersModalTitle">
+    <div class="modal-box modal-wide">
+
+      <div class="modalHead">
+        <h3 id="teachersModalTitle">Gestionar docentes</h3>
+        <button type="button" class="ghost iconBtn" onclick="closeTeachersAdmin()" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="modalBody">
+
+        <div class="twoCols">
+          <!-- Agregar -->
+          <div class="cardish">
+            <h4>Agregar docente</h4>
+            <div class="field">
+              <label for="newTeacherName">Nombre</label>
+              <input id="newTeacherName" placeholder="Ej: Juan Pérez" />
+            </div>
+            <div class="rowActions">
+              <button type="button" class="primary" id="addTeacherBtn">Agregar</button>
+            </div>
+            <p class="subtle">Consejo: si alguien se va, mejor <b>desactivar</b> para no perder historial.</p>
+          </div>
+
+          <!-- Lista -->
+          <div class="cardish">
+            <div class="rowBetween">
+              <h4>Lista de docentes</h4>
+              <div class="smallActions">
+                <button type="button" class="ghost" id="showInactiveBtn">Ver inactivos</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="teachersAdminSearch">Buscar</label>
+              <input id="teachersAdminSearch" placeholder="Buscar docente…" />
+            </div>
+
+            <div id="teachersAdminList" class="adminList" aria-live="polite">
+              <!-- JS pinta items (editar / activar/desactivar / eliminar seguro) -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="ghost" onclick="closeTeachersAdmin()">Cerrar</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+
+</body>
+</html>
